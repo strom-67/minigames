@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="UTF-8">
+<title>Minigame Collection</title>
+<style>
+    body { margin: 0; background: #111; color: #0ff; font-family: Arial; }
+    #menu { padding: 20px; }
+    .btn {
+        padding: 15px;
+        margin: 10px;
+        background: #222;
+        border: 2px solid #0ff;
+        border-radius: 10px;
+        width: 300px;
+        cursor: pointer;
+        color: #0ff;
+    }
+    #backBtn {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: none;
+        padding: 10px 20px;
+        background: #222;
+        border: 2px solid #0ff;
+        border-radius: 10px;
+        cursor: pointer;
+        color: #0ff;
+    }
+    canvas {
+        display: none;
+        background: black;
+    }
+</style>
+</head>
+<body>
+
+<div id="menu">
+    <h1>🎮 Minigame Collection</h1>
+
+    <div class="btn" onclick="startGame(1)">1. Pong</div>
+    <div class="btn" onclick="startGame(2)">2. Dodge Blocks</div>
+    <div class="btn" onclick="startGame(3)">3. Flappy Square</div>
+    <div class="btn" onclick="startGame(4)">4. Asteroid Shooter</div>
+    <div class="btn" onclick="startGame(5)">5. Catch the Coins</div>
+    <div class="btn" onclick="startGame(6)">6. Memory Clicker</div>
+
+</div>
+
+<button id="backBtn" onclick="goBack()">⬅ Tillbaka</button>
+<canvas id="game" width="800" height="500"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let currentGame = 0;
+let keys = {};
+
+document.addEventListener("keydown", e => keys[e.key] = true);
+document.addEventListener("keyup", e => keys[e.key] = false);
+
+function startGame(id) {
+    currentGame = id;
+    document.getElementById("menu").style.display = "none";
+    canvas.style.display = "block";
+    document.getElementById("backBtn").style.display = "block";
+
+    if (id === 1) startPong();
+    if (id === 2) startDodge();
+    if (id === 3) startFlappy();
+    if (id === 4) startShooter();
+    if (id === 5) startCoin();
+    if (id === 6) startMemory();
+}
+
+function goBack() {
+    currentGame = 0;
+    document.getElementById("menu").style.display = "block";
+    canvas.style.display = "none";
+    document.getElementById("backBtn").style.display = "none";
+}
+
+/* ============================================================
+   1. PONG
+   ============================================================ */
+let pong = { px:20, py:200, bw:10, bh:80, bx:400, by:250, vx:4, vy:4 };
+
+function startPong() {
+    pong.px = 20;
+    pong.py = 200;
+    pong.bx = 400;
+    pong.by = 250;
+}
+
+function updatePong() {
+    if (keys["ArrowUp"]) pong.py -= 6;
+    if (keys["ArrowDown"]) pong.py += 6;
+
+    pong.bx += pong.vx;
+    pong.by += pong.vy;
+
+    if (pong.by < 0 || pong.by > 500) pong.vy *= -1;
+
+    if (pong.bx < pong.px + pong.bw &&
+        pong.by > pong.py &&
+        pong.by < pong.py + pong.bh) { pong.vx *= -1; }
+
+    if (pong.bx > 800) pong.vx *= -1;
+}
+
+function drawPong() {
+    ctx.fillStyle = "white";
+    ctx.fillRect(pong.px, pong.py, pong.bw, pong.bh);
+    ctx.fillRect(pong.bx, pong.by, 15, 15);
+}
+
+/* ============================================================
+   2. DODGE BLOCKS
+   ============================================================ */
+let player = { x:400, y:450, w:30, h:30 };
+let blocks = [];
+
+function startDodge() {
+    player.x = 400;
+    blocks = [];
+    for (let i = 0; i < 10; i++)
+        blocks.push({ x:Math.random()*770, y:-Math.random()*600, s:2+Math.random()*3 });
+}
+
+function updateDodge() {
+    if (keys["ArrowLeft"]) player.x -= 5;
+    if (keys["ArrowRight"]) player.x += 5;
+
+    blocks.forEach(b => {
+        b.y += b.s;
+        if (b.y > 500) { b.y = -20; b.x = Math.random()*770; }
+    });
+}
+
+function drawDodge() {
+    ctx.fillStyle = "#0ff";
+    ctx.fillRect(player.x, player.y, player.w, player.h);
+
+    ctx.fillStyle = "red";
+    blocks.forEach(b => ctx.fillRect(b.x, b.y, 30, 30));
+}
+
+/* ============================================================
+   3. FLAPPY SQUARE
+   ============================================================ */
+let flappy = { x:150, y:250, vy:0, pipes:[] };
+
+function startFlappy() {
+    flappy.x = 150;
+    flappy.y = 250;
+    flappy.vy = 0;
+    flappy.pipes = [];
+    for (let i = 0; i < 4; i++) {
+        addPipe(i*250 + 600);
+    }
+}
+
+function addPipe(xPos) {
+    let gap = 150;
+    let top = 50 + Math.random()*250;
+    flappy.pipes.push({ x:xPos, top:top, bottom:top+gap });
+}
+
+function updateFlappy() {
+    if (keys[" "]) flappy.vy = -6;
+
+    flappy.vy += 0.3;
+    flappy.y += flappy.vy;
+
+    flappy.pipes.forEach(p => {
+        p.x -= 4;
+        if (p.x < -50) { p.x = 850; addPipe(850); }
+    });
+}
+
+function drawFlappy() {
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(flappy.x, flappy.y, 25, 25);
+
+    ctx.fillStyle = "green";
+    flappy.pipes.forEach(p => {
+        ctx.fillRect(p.x, 0, 50, p.top);
+        ctx.fillRect(p.x, p.bottom, 50, 500);
+    });
+}
+
+/* ============================================================
+   4. ASTEROID SHOOTER
+   ============================================================ */
+let ship = { x:400, y:450 };
+let bullets = [];
+let rocks = [];
+
+function startShooter() {
+    ship.x = 400;
+    bullets = [];
+    rocks = [];
+    for (let i = 0; i < 6; i++)
+        rocks.push({ x:Math.random()*780, y:-Math.random()*600, s:1+Math.random()*2 });
+}
+
+function updateShooter() {
+    if (keys["ArrowLeft"]) ship.x -= 5;
+    if (keys["ArrowRight"]) ship.x += 5;
+
+    if (keys[" "] && bullets.length < 10)
+        bullets.push({ x:ship.x+10, y:ship.y });
+
+    bullets.forEach(b => b.y -= 7);
+
+    rocks.forEach(r => {
+        r.y += r.s;
+        if (r.y > 500) { r.y = -20; r.x = Math.random()*780; }
+    });
+}
+
+function drawShooter() {
+    ctx.fillStyle = "cyan";
+    ctx.fillRect(ship.x, ship.y, 20, 20);
+
+    ctx.fillStyle = "white";
+    bullets.forEach(b => ctx.fillRect(b.x, b.y, 5, 10));
+
+    ctx.fillStyle = "gray";
+    rocks.forEach(r => ctx.fillRect(r.x, r.y, 30, 30));
+}
+
+/* ============================================================
+   5. CATCH THE COINS
+   ============================================================ */
+let catcher = { x:400, y:450 };
+let coins = [];
+
+function startCoin() {
+    catcher.x = 400;
+    coins = [];
+    for (let i = 0; i < 8; i++)
+        coins.push({ x:Math.random()*770, y:-Math.random()*600, s:2 });
+}
+
+function updateCoin() {
+    if (keys["ArrowLeft"]) catcher.x -= 5;
+    if (keys["ArrowRight"]) catcher.x += 5;
+
+    coins.forEach(c => {
+        c.y += c.s;
+        if (c.y > 500) { c.y = -20; c.x = Math.random()*770; }
+    });
+}
+
+function drawCoin() {
+    ctx.fillStyle = "orange";
+    ctx.fillRect(catcher.x, catcher.y, 30, 30);
+
+    ctx.fillStyle = "gold";
+    coins.forEach(c => ctx.fillRect(c.x, c.y, 20, 20));
+}
+
+/* ============================================================
+   6. MEMORY CLICKER (reaktionstest)
+   ============================================================ */
+let memoryColor = "";
+let time = 0;
+let showNow = false;
+
+function startMemory() {
+    memoryColor = "red";
+    time = 0;
+    showNow = false;
+
+    setTimeout(() => { showNow = true; }, 1500 + Math.random()*1500);
+}
+
+function updateMemory() {
+    time++;
+}
+
+function drawMemory() {
+    ctx.fillStyle = showNow ? "red" : "white";
+    ctx.font = "40px Arial";
+    ctx.fillText("Tryck SPACE när rutan blir röd!", 100, 200);
+
+    ctx.fillStyle = showNow ? "red" : "gray";
+    ctx.fillRect(350, 260, 100, 100);
+}
+
+
+/* ============================================================
+   GAME LOOP
+   ============================================================ */
+function loop() {
+    ctx.clearRect(0,0,800,500);
+
+    if (currentGame === 1) { updatePong(); drawPong(); }
+    if (currentGame === 2) { updateDodge(); drawDodge(); }
+    if (currentGame === 3) { updateFlappy(); drawFlappy(); }
+    if (currentGame === 4) { updateShooter(); drawShooter(); }
+    if (currentGame === 5) { updateCoin(); drawCoin(); }
+    if (currentGame === 6) { updateMemory(); drawMemory(); }
+
+    requestAnimationFrame(loop);
+}
+loop();
+</script>
+
+</body>
+</html>
